@@ -1,7 +1,9 @@
 # Developer helper for RaCompliance.Web
 #   build : build only                      -> logs\build.log
-#   run   : build -> DB migration -> run     -> logs\build.log, logs\db.log
-param([ValidateSet("build", "run")][string]$Mode = "run")
+#   run   : build -> DB check (read only) -> run  -> logs\build.log, logs\db.log
+#   db    : build -> show SQL -> confirm -> apply to the database
+# "run" never changes the database. Use "db" after reviewing logs\migration.sql.
+param([ValidateSet("build", "run", "db")][string]$Mode = "run")
 
 $ErrorActionPreference = "Continue"
 $proj = Split-Path $PSScriptRoot -Parent
@@ -12,13 +14,14 @@ $env:PATH += ";$env:USERPROFILE\.dotnet\tools"
 $env:DOTNET_CLI_UI_LANGUAGE = "en"
 $url = "http://localhost:5005"
 
-function Step([string]$title, [string]$logName, [scriptblock]$cmd) {
+function Step([string]$title, [string]$logName, [scriptblock]$cmd, [switch]$Quiet) {
     Write-Host ""
     Write-Host "==> $title" -ForegroundColor Cyan
     $out = & $cmd 2>&1 | ForEach-Object { "$_" }
     $code = $LASTEXITCODE
     $out | Out-File (Join-Path $logDir $logName) -Encoding utf8 -Append
-    $out | ForEach-Object { Write-Host $_ }
+    if (-not $Quiet) { $out | ForEach-Object { Write-Host $_ } }
+    $script:lastOutput = $out
     return $code
 }
 
@@ -48,16 +51,36 @@ if ($code -ne 0) { Fail "Build" "build.log" }
 Write-Host "Build OK" -ForegroundColor Green
 if ($Mode -eq "build") { Read-Host "Press Enter to close"; exit 0 }
 
-# 2. DB migration (auto-create when the model changed)
-$pending = Step "Check model changes" "db.log" { dotnet ef migrations has-pending-model-changes --no-build }
-if ($pending -ne 0) {
-    $name = "Auto_" + (Get-Date -Format "yyyyMMddHHmm")
-    $code = Step "Add migration $name" "db.log" { dotnet ef migrations add $name }
-    if ($code -ne 0) { Fail "Add migration" "db.log" }
-}
-$code = Step "Update database" "db.log" { dotnet ef database update }
-if ($code -ne 0) { Fail "Update database" "db.log" }
+# 2. DB check (read only)
+$modelChanged = (Step "Check model changes" "db.log" { dotnet ef migrations has-pending-model-changes --no-build } -Quiet) -ne 0
+$listCode = Step "Check database" "db.log" { dotnet ef migrations list --no-build } -Quiet
+$notApplied = @($script:lastOutput | Where-Object { $_ -match '\(Pending\)' })
 
+if ($Mode -eq "db") {
+    if ($modelChanged) { Fail "Model has changes without a migration (dotnet ef migrations add <Name>)" "db.log" }
+    if ($listCode -ne 0) { Fail "Check database" "db.log" }
+    if ($notApplied.Count -eq 0) { Write-Host "Database is up to date." -ForegroundColor Green; Read-Host "Press Enter to close"; exit 0 }
+
+    $code = Step "Create SQL script" "db.log" { dotnet ef migrations script --idempotent --no-build -o (Join-Path $logDir "migration.sql") } -Quiet
+    if ($code -ne 0) { Fail "Create SQL script" "db.log" }
+    Write-Host "Not applied yet:" -ForegroundColor Yellow
+    $notApplied | ForEach-Object { Write-Host "  $_" }
+    Write-Host "Review the SQL first: logs\migration.sql" -ForegroundColor Yellow
+    if ((Read-Host "Type YES to apply to the database") -cne "YES") { Write-Host "Cancelled. Nothing was changed."; exit 0 }
+
+    $code = Step "Update database" "db.log" { dotnet ef database update --no-build }
+    if ($code -ne 0) { Fail "Update database" "db.log" }
+    Read-Host "Done. Press Enter to close"
+    exit 0
+}
+
+if ($modelChanged) { Write-Host "WARNING: could not confirm that the model matches the migrations. See logs\db.log" -ForegroundColor Yellow }
+if ($listCode -ne 0) { Write-Host "WARNING: could not check the database. See logs\db.log" -ForegroundColor Yellow }
+if ($notApplied.Count -gt 0) {
+    Write-Host "WARNING: database changes are not applied yet:" -ForegroundColor Yellow
+    $notApplied | ForEach-Object { Write-Host "  $_" -ForegroundColor Yellow }
+    Write-Host "To review and apply: powershell -ExecutionPolicy Bypass -File scripts\dev.ps1 -Mode db" -ForegroundColor Yellow
+}
 # 3. Run (opens the browser a few seconds later)
 Write-Host ""
 Write-Host "Starting site: $url   (stop with Ctrl+C)" -ForegroundColor Green

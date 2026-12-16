@@ -21,8 +21,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             new Country { Id = 4, Code = "EU", Name = "EU", SortOrder = 4 },
             new Country { Id = 5, Code = "ASEAN", Name = "ASEAN", SortOrder = 5 });
 
-        b.Entity<Material>().HasIndex(x => x.Code);
-        b.Entity<Ingredient>().HasIndex(x => x.CasNo);
+        b.Entity<Material>().HasIndex(x => x.Code).IsUnique();
+        b.Entity<Ingredient>().HasIndex(x => x.CasNo).IsUnique();   // CAS 미입력(null)은 여러 건 허용
         b.Entity<Ingredient>().HasIndex(x => x.InciName);
 
         b.Entity<MaterialIngredient>().Property(x => x.ContentPercent).HasPrecision(9, 5);

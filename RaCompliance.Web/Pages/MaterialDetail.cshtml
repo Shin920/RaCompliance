@@ -3,6 +3,8 @@
 @{
     ViewData["Title"] = "원료 상세";
     var m = Model.Item;
+    var editRow = Model.EditRow;
+    var today = DateTime.Today;
 }
 
 <div class="page-head">
@@ -24,19 +26,19 @@
                 </div>
                 <div class="mb-2">
                     <label class="form-label">원료명 *</label>
-                    <input name="info.Name" value="@m.Name" class="form-control" maxlength="200" required />
+                    <input name="info.Name" value="@Model.Info.Name" class="form-control" maxlength="200" required />
                 </div>
                 <div class="mb-2">
                     <label class="form-label">제조사</label>
-                    <input name="info.Manufacturer" value="@m.Manufacturer" class="form-control" maxlength="200" />
+                    <input name="info.Manufacturer" value="@Model.Info.Manufacturer" class="form-control" maxlength="200" />
                 </div>
                 <div class="mb-2">
                     <label class="form-label">공급사</label>
-                    <input name="info.Supplier" value="@m.Supplier" class="form-control" maxlength="200" />
+                    <input name="info.Supplier" value="@Model.Info.Supplier" class="form-control" maxlength="200" />
                 </div>
                 <div class="mb-3">
                     <label class="form-label">비고</label>
-                    <textarea name="info.Note" class="form-control" rows="3" maxlength="1000">@m.Note</textarea>
+                    <textarea name="info.Note" class="form-control" rows="3" maxlength="1000">@Model.Info.Note</textarea>
                 </div>
                 <button class="btn btn-main">저장</button>
             </form>
@@ -81,8 +83,10 @@
                             else { @Labels.Pct(c.ContentPercent) }
                         </td>
                         <td class="small">@c.SourceDocument @(c.SourcePage.HasValue ? $"p.{c.SourcePage}" : "")</td>
-                        <td class="text-end">
-                            <form method="post" asp-page-handler="RemoveComponent" asp-route-id="@m.Id" class="d-inline">
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-link p-0 me-2" asp-page="/MaterialDetail" asp-route-id="@m.Id" asp-route-edit="@c.Id">수정</a>
+                            <form method="post" asp-page-handler="RemoveComponent" asp-route-id="@m.Id" class="d-inline"
+                                  onsubmit="return confirm('이 성분을 원료에서 삭제할까요?');">
                                 <input type="hidden" name="rowId" value="@c.Id" />
                                 <button class="btn btn-sm btn-link text-danger p-0">삭제</button>
                             </form>
@@ -92,30 +96,40 @@
                 </tbody>
             </table>
 
-            <form method="post" asp-page-handler="AddComponent" asp-route-id="@m.Id" class="row g-2 align-items-end">
+            <form method="post" asp-page-handler="@(editRow != null ? "UpdateComponent" : "AddComponent")" asp-route-id="@m.Id" class="row g-2 align-items-end">
                 <div class="col-md-4">
                     <label class="form-label">성분 *</label>
-                    <select name="comp.IngredientId" class="form-select" asp-items="Model.IngredientOptions" required>
-                        <option value="">선택</option>
-                    </select>
+                    @if (editRow != null)
+                    {
+                        <input class="form-control" value="@editRow.Ingredient?.InciName" disabled />
+                        <input type="hidden" name="comp.IngredientId" value="@editRow.IngredientId" />
+                        <input type="hidden" name="rowId" value="@editRow.Id" />
+                    }
+                    else
+                    {
+                        <select name="comp.IngredientId" class="form-select" asp-items="Model.IngredientOptions" required>
+                            <option value="">선택</option>
+                        </select>
+                    }
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">함량(%)</label>
-                    <input name="comp.ContentPercent" type="number" step="any" min="0" max="100" class="form-control" placeholder="모르면 비움" />
+                    <input name="comp.ContentPercent" value="@Labels.Num(Model.Comp.ContentPercent)" type="number" step="any" min="0" max="100" class="form-control" placeholder="모르면 비움" />
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">근거 서류</label>
-                    <input name="comp.SourceDocument" class="form-control" placeholder="파일명" />
+                    <input name="comp.SourceDocument" value="@Model.Comp.SourceDocument" class="form-control" maxlength="300" placeholder="파일명" />
                 </div>
                 <div class="col-md-1">
                     <label class="form-label">쪽</label>
-                    <input name="comp.SourcePage" type="number" min="1" class="form-control" />
+                    <input name="comp.SourcePage" value="@Model.Comp.SourcePage" type="number" min="1" class="form-control" />
                 </div>
-                <div class="col-md-2">
-                    <button class="btn btn-main w-100">추가</button>
+                <div class="col-md-2 d-flex gap-1">
+                    <button class="btn btn-main flex-fill px-2">@(editRow != null ? "저장" : "추가")</button>
+                    @if (editRow != null) { <a class="btn btn-outline-secondary px-2" asp-page="/MaterialDetail" asp-route-id="@m.Id">취소</a> }
                 </div>
             </form>
-            @if (Model.IngredientOptions.Count == 0)
+            @if (editRow == null && Model.IngredientOptions.Count == 0)
             {
                 <div class="small text-muted mt-2">선택할 성분이 없습니다. <a asp-page="/Ingredients">성분 관리</a>에서 먼저 등록하세요.</div>
             }
@@ -135,7 +149,10 @@
                     <tr>
                         <td><b>@r.Country?.Name</b></td>
                         <td>@r.Ingredient?.InciName</td>
-                        <td><span class="@Labels.BadgeClass(r.Type)">@Labels.Of(r.Type)</span></td>
+                        <td>
+                            <span class="@Labels.BadgeClass(r.Type)">@Labels.Of(r.Type)</span>
+                            @if (r.IsUpcoming(today)) { <span class="st st-none">@r.EffectiveDate?.ToString("yyyy-MM-dd") 시행 예정</span> }
+                        </td>
                         <td>@Labels.Pct(r.MaxPercent)</td>
                         <td>@Labels.Of(r.Scope)</td>
                         <td class="small">@r.Condition</td>

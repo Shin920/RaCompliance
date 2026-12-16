@@ -1,0 +1,12 @@
+@model Pager
+@if (Model.TotalPages > 1)
+{
+    <div class="d-flex justify-content-center gap-1 mt-3">
+        @if (Model.Current > 1) { <a class="btn btn-sm btn-outline-secondary" href="@Model.Url(Model.Current - 1)">이전</a> }
+        @foreach (var n in Model.Numbers())
+        {
+            <a class="btn btn-sm @(n == Model.Current ? "btn-main" : "btn-outline-secondary")" href="@Model.Url(n)">@n</a>
+        }
+        @if (Model.Current < Model.TotalPages) { <a class="btn btn-sm btn-outline-secondary" href="@Model.Url(Model.Current + 1)">다음</a> }
+    </div>
+}

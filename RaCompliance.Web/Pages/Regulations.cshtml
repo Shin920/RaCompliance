@@ -1,6 +1,12 @@
 @page
 @model RegulationsModel
-@{ ViewData["Title"] = "국가별 규제 기준"; }
+@{
+    ViewData["Title"] = "국가별 규제 기준";
+    var editing = Model.EditId.HasValue;
+    var f = Model.Form;
+    var today = DateTime.Today;
+    var countryId = f.CountryId ?? Model.C;
+}
 
 <div class="page-head">
     <div>
@@ -10,8 +16,8 @@
 </div>
 
 <div class="card-box">
-    <h2>기준 등록</h2>
-    <form method="post" asp-page-handler="Add" asp-route-c="@Model.C" asp-route-q="@Model.Q">
+    <h2>@(editing ? "기준 수정" : "기준 등록")</h2>
+    <form method="post" asp-page-handler="@(editing ? "Update" : "Add")" asp-route-id="@Model.EditId" asp-route-c="@Model.C" asp-route-q="@Model.Q" asp-route-p="@Model.P">
         <div class="row g-2">
             <div class="col-md-2">
                 <label class="form-label">국가 *</label>
@@ -19,7 +25,7 @@
                     <option value="">선택</option>
                     @foreach (var c in Model.Countries)
                     {
-                        <option value="@c.Id" selected="@(Model.C == c.Id)">@c.Name</option>
+                        <option value="@c.Id" selected="@(countryId == c.Id)">@c.Name</option>
                     }
                 </select>
             </div>
@@ -32,43 +38,46 @@
             <div class="col-md-2">
                 <label class="form-label">규제 유형 *</label>
                 <select name="input.Type" class="form-select" id="ruleType">
-                    <option value="Prohibited">금지</option>
-                    <option value="Restricted">함량 제한</option>
-                    <option value="Conditional">조건부 허용</option>
+                    <option value="Prohibited" selected="@(f.Type == RuleType.Prohibited)">금지</option>
+                    <option value="Restricted" selected="@(f.Type == RuleType.Restricted)">함량 제한</option>
+                    <option value="Conditional" selected="@(f.Type == RuleType.Conditional)">조건부 허용</option>
                 </select>
             </div>
             <div class="col-md-2">
                 <label class="form-label">완제품 한도(%)</label>
-                <input name="input.MaxPercent" id="maxPct" type="number" step="any" min="0" max="100" class="form-control" />
+                <input name="input.MaxPercent" value="@Labels.Num(f.MaxPercent)" id="maxPct" type="number" step="any" min="0" max="100" class="form-control" />
             </div>
             <div class="col-md-2">
                 <label class="form-label">적용 범위</label>
                 <select name="input.Scope" class="form-select">
-                    <option value="All">전체</option>
-                    <option value="RinseOff">씻어내는 제품</option>
-                    <option value="LeaveOn">바르는 제품</option>
+                    <option value="All" selected="@(f.Scope == ProductScope.All)">전체</option>
+                    <option value="RinseOff" selected="@(f.Scope == ProductScope.RinseOff)">씻어내는 제품</option>
+                    <option value="LeaveOn" selected="@(f.Scope == ProductScope.LeaveOn)">바르는 제품</option>
                 </select>
             </div>
             <div class="col-md-4">
                 <label class="form-label">조건 · 예외</label>
-                <input name="input.Condition" class="form-control" maxlength="500" placeholder="예: 의도적 첨가 시에만 적용" />
+                <input name="input.Condition" value="@f.Condition" class="form-control" maxlength="500" placeholder="예: 의도적 첨가 시에만 적용" />
             </div>
             <div class="col-md-3">
                 <label class="form-label">법적 근거</label>
-                <input name="input.LegalBasis" class="form-control" maxlength="300" placeholder="법령명·조항" />
+                <input name="input.LegalBasis" value="@f.LegalBasis" class="form-control" maxlength="300" placeholder="법령명·조항" />
             </div>
             <div class="col-md-3">
                 <label class="form-label">출처 URL</label>
-                <input name="input.SourceUrl" class="form-control" maxlength="500" />
+                <input name="input.SourceUrl" value="@f.SourceUrl" class="form-control" maxlength="500" placeholder="https://" />
             </div>
             <div class="col-md-2">
                 <label class="form-label">시행일</label>
-                <input name="input.EffectiveDate" type="date" class="form-control" />
+                <input name="input.EffectiveDate" value="@(f.EffectiveDate?.ToString("yyyy-MM-dd"))" type="date" class="form-control" />
             </div>
         </div>
         <div class="mt-3 d-flex justify-content-between align-items-center">
             <span class="small text-muted">성분이 목록에 없으면 <a asp-page="/Ingredients">성분 관리</a>에서 먼저 등록하세요.</span>
-            <button class="btn btn-main px-4">등록</button>
+            <div class="d-flex gap-2">
+                @if (editing) { <a class="btn btn-outline-secondary" asp-page="/Regulations" asp-route-c="@Model.C" asp-route-q="@Model.Q" asp-route-p="@Model.P">취소</a> }
+                <button class="btn btn-main px-4">@(editing ? "저장" : "등록")</button>
+            </div>
         </div>
     </form>
 </div>
@@ -109,12 +118,15 @@
                 <td>@Labels.Of(r.Scope)</td>
                 <td class="small">@r.Condition</td>
                 <td class="small">
-                    @if (!string.IsNullOrEmpty(r.SourceUrl)) { <a href="@r.SourceUrl" target="_blank" rel="noopener">@(r.LegalBasis ?? "링크")</a> }
+                    @if (HttpUrlAttribute.IsHttpUrl(r.SourceUrl)) { <a href="@r.SourceUrl" target="_blank" rel="noopener">@(r.LegalBasis ?? "링크")</a> }
                     else { @r.LegalBasis }
                 </td>
-                <td class="small">@r.EffectiveDate?.ToString("yyyy-MM-dd")</td>
-                <td class="text-end">
-                    <form method="post" asp-page-handler="Delete" asp-route-id="@r.Id" asp-route-c="@Model.C" asp-route-q="@Model.Q" class="d-inline"
+                <td class="small">@r.EffectiveDate?.ToString("yyyy-MM-dd")
+                    @if (r.IsUpcoming(today)) { <span class="st st-none">시행 예정</span> }
+                </td>
+                <td class="text-end text-nowrap">
+                    <a class="btn btn-sm btn-link p-0 me-2" asp-page="/Regulations" asp-route-edit="@r.Id" asp-route-c="@Model.C" asp-route-q="@Model.Q" asp-route-p="@Model.P">수정</a>
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@r.Id" asp-route-c="@Model.C" asp-route-q="@Model.Q" asp-route-p="@Model.P" class="d-inline"
                           onsubmit="return confirm('이 기준을 비활성 처리할까요?');">
                         <button class="btn btn-sm btn-link text-danger p-0">삭제</button>
                     </form>
@@ -123,6 +135,7 @@
         }
         </tbody>
     </table>
+    <partial name="_Pager" model="Model.Pager" />
 </div>
 
 @section Scripts {

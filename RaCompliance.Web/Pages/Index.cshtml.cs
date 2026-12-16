@@ -10,6 +10,7 @@ public class IndexModel(AppDbContext db) : PageModel
     public int MaterialCount { get; private set; }
     public int IngredientCount { get; private set; }
     public int RuleCount { get; private set; }
+    public int UpcomingRuleCount { get; private set; }
     public int NoCompositionCount { get; private set; }
     public int MissingContentCount { get; private set; }
 
@@ -23,13 +24,14 @@ public class IndexModel(AppDbContext db) : PageModel
     {
         MaterialCount = await db.Materials.CountAsync();
         IngredientCount = await db.Ingredients.CountAsync();
-        RuleCount = await db.RegulationRules.CountAsync(r => r.IsActive);
+        var inEffect = db.RegulationRules.Where(RegulationRule.InEffect(DateTime.Today));
+        RuleCount = await inEffect.CountAsync();
+        UpcomingRuleCount = await db.RegulationRules.CountAsync(r => r.IsActive) - RuleCount;
         NoCompositionCount = await db.Materials.CountAsync(m => !m.Ingredients.Any());
         MissingContentCount = await db.Materials.CountAsync(m => m.Ingredients.Any(i => i.ContentPercent == null));
 
         var countries = await db.Countries.OrderBy(c => c.SortOrder).ToListAsync();
-        var rules = await db.RegulationRules
-            .Where(r => r.IsActive)
+        var rules = await inEffect
             .GroupBy(r => new { r.CountryId, r.Type })
             .Select(g => new { g.Key.CountryId, g.Key.Type, Count = g.Count() })
             .ToListAsync();

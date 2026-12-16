@@ -114,7 +114,9 @@ namespace RaCompliance.Web.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CasNo");
+                    b.HasIndex("CasNo")
+                        .IsUnique()
+                        .HasFilter("[CasNo] IS NOT NULL");
 
                     b.HasIndex("InciName");
 
@@ -159,7 +161,8 @@ namespace RaCompliance.Web.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Code");
+                    b.HasIndex("Code")
+                        .IsUnique();
 
                     b.ToTable("Materials");
                 });

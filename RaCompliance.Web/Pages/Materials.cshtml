@@ -14,19 +14,19 @@
     <form method="post" asp-page-handler="Add" class="row g-2 align-items-end">
         <div class="col-md-2">
             <label class="form-label">원료코드 *</label>
-            <input name="input.Code" class="form-control" maxlength="50" required />
+            <input name="input.Code" value="@Model.Form.Code" class="form-control" maxlength="50" required />
         </div>
         <div class="col-md-3">
             <label class="form-label">원료명 *</label>
-            <input name="input.Name" class="form-control" maxlength="200" required />
+            <input name="input.Name" value="@Model.Form.Name" class="form-control" maxlength="200" required />
         </div>
         <div class="col-md-3">
             <label class="form-label">제조사</label>
-            <input name="input.Manufacturer" class="form-control" maxlength="200" />
+            <input name="input.Manufacturer" value="@Model.Form.Manufacturer" class="form-control" maxlength="200" />
         </div>
         <div class="col-md-2">
             <label class="form-label">공급사</label>
-            <input name="input.Supplier" class="form-control" maxlength="200" />
+            <input name="input.Supplier" value="@Model.Form.Supplier" class="form-control" maxlength="200" />
         </div>
         <div class="col-md-2">
             <button class="btn btn-main w-100">등록</button>
@@ -36,7 +36,7 @@
 
 <div class="card-box">
     <div class="d-flex justify-content-between align-items-center mb-2">
-        <h2 class="mb-0">원료 목록 <small class="text-muted">(@Model.Items.Count)</small></h2>
+        <h2 class="mb-0">원료 목록 <small class="text-muted">(@Model.Pager.TotalCount)</small></h2>
         <form method="get" class="d-flex gap-2">
             <input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="코드·원료명·제조사 검색" />
             <button class="btn btn-sm btn-outline-secondary">검색</button>
@@ -69,4 +69,5 @@
         }
         </tbody>
     </table>
+    <partial name="_Pager" model="Model.Pager" />
 </div>

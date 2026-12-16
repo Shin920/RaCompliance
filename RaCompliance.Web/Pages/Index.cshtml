@@ -24,7 +24,7 @@
     <div class="kpi">
         <div class="label">국가별 규제 기준</div>
         <div class="value">@Model.RuleCount</div>
-        <div class="sub">적용 중인 기준</div>
+        <div class="sub">적용 중인 기준@(Model.UpcomingRuleCount > 0 ? $" · 시행 예정 {Model.UpcomingRuleCount}" : "")</div>
     </div>
     <div class="kpi warn">
         <div class="label">보완 필요 원료</div>

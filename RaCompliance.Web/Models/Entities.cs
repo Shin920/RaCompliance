@@ -1,4 +1,6 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
+using System.Linq.Expressions;
 
 namespace RaCompliance.Web.Models;
 
@@ -134,6 +136,13 @@ public class RegulationRule
     public string? UpdatedBy { get; set; }
 
     public DateTime UpdatedAt { get; set; }
+
+    /// <summary>오늘 실제로 적용되는 기준 (활성이며 시행일이 지났거나 없음)</summary>
+    public static Expression<Func<RegulationRule, bool>> InEffect(DateTime today) =>
+        r => r.IsActive && (r.EffectiveDate == null || r.EffectiveDate <= today);
+
+    /// <summary>아직 시행 전인지 여부</summary>
+    public bool IsUpcoming(DateTime today) => EffectiveDate > today;
 }
 
 /// <summary>화면 표시용 한글 라벨</summary>
@@ -161,6 +170,9 @@ public static class Labels
         RuleType.Restricted => "st st-warn",
         _ => "st st-info"
     };
+
+    /// <summary>입력칸에 다시 채울 숫자</summary>
+    public static string Num(decimal? v) => v?.ToString("0.#####", CultureInfo.InvariantCulture) ?? "";
 
     public static string Pct(decimal? v) => v.HasValue ? v.Value.ToString("0.#####") + "%" : "-";
 }

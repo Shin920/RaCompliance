@@ -92,6 +92,7 @@ body {
 .st-none { background: #eef1f1; color: #667; }
 
 /* 폼 */
+.btn { white-space: nowrap; }
 .btn-main { background: var(--accent); border-color: var(--accent); color: #fff; }
 .btn-main:hover { background: var(--accent-dark); border-color: var(--accent-dark); color: #fff; }
 .form-label { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
