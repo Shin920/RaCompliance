@@ -1,0 +1,31 @@
+@page
+@model MaterialsModel
+@{ ViewData["Title"] = "원료 목록"; }
+
+<h2>원료 목록 (테스트 DB)</h2>
+
+<form method="post" class="row g-2 mb-3">
+    <div class="col"><input asp-for="Input.Code" class="form-control" placeholder="원료코드" /></div>
+    <div class="col"><input asp-for="Input.Name" class="form-control" placeholder="원료명" /></div>
+    <div class="col"><input asp-for="Input.Manufacturer" class="form-control" placeholder="제조사" /></div>
+    <div class="col-auto"><button class="btn btn-primary">추가</button></div>
+</form>
+<div asp-validation-summary="All" class="text-danger"></div>
+
+<table class="table table-sm">
+    <thead>
+        <tr><th>ID</th><th>코드</th><th>원료명</th><th>제조사</th><th>등록일시</th></tr>
+    </thead>
+    <tbody>
+    @foreach (var m in Model.Items)
+    {
+        <tr>
+            <td>@m.Id</td>
+            <td>@m.Code</td>
+            <td>@m.Name</td>
+            <td>@m.Manufacturer</td>
+            <td>@m.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
+        </tr>
+    }
+    </tbody>
+</table>

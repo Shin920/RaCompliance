@@ -1,0 +1,151 @@
+@page "{id:int}"
+@model MaterialDetailModel
+@{
+    ViewData["Title"] = "원료 상세";
+    var m = Model.Item;
+}
+
+<div class="page-head">
+    <div>
+        <h1>@m.Name <small class="text-muted fs-6">@m.Code</small></h1>
+        <p>원료 정보와 성분·함량을 관리합니다. 함량은 <b>원료 내 함량(%)</b>입니다.</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-page="/Materials">← 목록</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card-box">
+            <h2>기본 정보</h2>
+            <form method="post" asp-page-handler="Save" asp-route-id="@m.Id">
+                <div class="mb-2">
+                    <label class="form-label">원료코드</label>
+                    <input class="form-control" value="@m.Code" disabled />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">원료명 *</label>
+                    <input name="info.Name" value="@m.Name" class="form-control" maxlength="200" required />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">제조사</label>
+                    <input name="info.Manufacturer" value="@m.Manufacturer" class="form-control" maxlength="200" />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label">공급사</label>
+                    <input name="info.Supplier" value="@m.Supplier" class="form-control" maxlength="200" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">비고</label>
+                    <textarea name="info.Note" class="form-control" rows="3" maxlength="1000">@m.Note</textarea>
+                </div>
+                <button class="btn btn-main">저장</button>
+            </form>
+            <hr />
+            <form method="post" asp-page-handler="Delete" asp-route-id="@m.Id"
+                  onsubmit="return confirm('이 원료와 등록된 성분 정보를 모두 삭제합니다. 계속할까요?');">
+                <button class="btn btn-sm btn-outline-danger">원료 삭제</button>
+            </form>
+            <div class="text-muted small mt-2">
+                등록 @m.CreatedAt.ToString("yyyy-MM-dd HH:mm")
+                @if (m.UpdatedAt.HasValue) { <span> · 수정 @m.UpdatedAt.Value.ToString("yyyy-MM-dd HH:mm")</span> }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card-box">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="mb-0">성분 · 함량</h2>
+                <span>
+                    합계 <b>@Labels.Pct(Model.TotalPercent)</b>
+                    @if (Model.TotalPercent > 100) { <span class="st st-bad ms-1">100% 초과</span> }
+                </span>
+            </div>
+            <table class="table-clean mb-3">
+                <thead>
+                    <tr><th>INCI 명</th><th>국문명</th><th>CAS No.</th><th>함량</th><th>근거 서류</th><th></th></tr>
+                </thead>
+                <tbody>
+                @if (m.Ingredients.Count == 0)
+                {
+                    <tr><td colspan="6" class="empty">등록된 성분이 없습니다. 아래에서 추가하세요.</td></tr>
+                }
+                @foreach (var c in m.Ingredients.OrderByDescending(x => x.ContentPercent ?? -1))
+                {
+                    <tr>
+                        <td>@c.Ingredient?.InciName</td>
+                        <td>@c.Ingredient?.KoreanName</td>
+                        <td>@c.Ingredient?.CasNo</td>
+                        <td>
+                            @if (c.ContentPercent is null) { <span class="st st-warn">함량 누락</span> }
+                            else { @Labels.Pct(c.ContentPercent) }
+                        </td>
+                        <td class="small">@c.SourceDocument @(c.SourcePage.HasValue ? $"p.{c.SourcePage}" : "")</td>
+                        <td class="text-end">
+                            <form method="post" asp-page-handler="RemoveComponent" asp-route-id="@m.Id" class="d-inline">
+                                <input type="hidden" name="rowId" value="@c.Id" />
+                                <button class="btn btn-sm btn-link text-danger p-0">삭제</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+
+            <form method="post" asp-page-handler="AddComponent" asp-route-id="@m.Id" class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label">성분 *</label>
+                    <select name="comp.IngredientId" class="form-select" asp-items="Model.IngredientOptions" required>
+                        <option value="">선택</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">함량(%)</label>
+                    <input name="comp.ContentPercent" type="number" step="any" min="0" max="100" class="form-control" placeholder="모르면 비움" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">근거 서류</label>
+                    <input name="comp.SourceDocument" class="form-control" placeholder="파일명" />
+                </div>
+                <div class="col-md-1">
+                    <label class="form-label">쪽</label>
+                    <input name="comp.SourcePage" type="number" min="1" class="form-control" />
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-main w-100">추가</button>
+                </div>
+            </form>
+            @if (Model.IngredientOptions.Count == 0)
+            {
+                <div class="small text-muted mt-2">선택할 성분이 없습니다. <a asp-page="/Ingredients">성분 관리</a>에서 먼저 등록하세요.</div>
+            }
+        </div>
+
+        <div class="card-box">
+            <h2>이 원료 성분에 걸린 국가별 규제</h2>
+            <table class="table-clean">
+                <thead><tr><th>국가</th><th>성분</th><th>규제</th><th>완제품 한도</th><th>적용 범위</th><th>조건</th></tr></thead>
+                <tbody>
+                @if (Model.RelatedRules.Count == 0)
+                {
+                    <tr><td colspan="6" class="empty">등록된 규제 기준에 해당하는 성분이 없습니다.</td></tr>
+                }
+                @foreach (var r in Model.RelatedRules)
+                {
+                    <tr>
+                        <td><b>@r.Country?.Name</b></td>
+                        <td>@r.Ingredient?.InciName</td>
+                        <td><span class="@Labels.BadgeClass(r.Type)">@Labels.Of(r.Type)</span></td>
+                        <td>@Labels.Pct(r.MaxPercent)</td>
+                        <td>@Labels.Of(r.Scope)</td>
+                        <td class="small">@r.Condition</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+            <div class="small text-muted mt-2">
+                실제 적합 판정은 처방 투입 비율을 곱한 완제품 기준 함량으로 계산합니다(처방 적합성 검증 단계에서 구현 예정).
+            </div>
+        </div>
+    </div>
+</div>

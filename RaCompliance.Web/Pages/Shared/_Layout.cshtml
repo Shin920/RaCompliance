@@ -1,0 +1,73 @@
+@{
+    var current = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
+    string Active(params string[] pages) => pages.Contains(current) ? "active" : "";
+    var msg = TempData["Msg"] as string;
+    var err = TempData["Error"] as string;
+}
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] | 원료 규제 적합성 관리</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<div class="app">
+    <aside class="side">
+        <div class="brand">
+            <div class="logo">S</div>
+            <div>
+                <div class="brand-name">SUNJIN · RA</div>
+                <div class="brand-sub">Regulatory workspace</div>
+            </div>
+        </div>
+
+        <div class="nav-group">현황</div>
+        <a class="nav-item @Active("/Index")" asp-page="/Index">적합성 대시보드</a>
+
+        <div class="nav-group">기준 데이터</div>
+        <a class="nav-item disabled" asp-page="/Pending" asp-route-m="문서 등록 · AI 분석">문서 등록 · AI 분석 <span class="soon">준비 중</span></a>
+        <a class="nav-item disabled" asp-page="/Pending" asp-route-m="AI 추출 결과 검수">AI 추출 결과 검수 <span class="soon">준비 중</span></a>
+        <a class="nav-item @Active("/Materials", "/MaterialDetail")" asp-page="/Materials">원료 관리</a>
+        <a class="nav-item @Active("/Ingredients")" asp-page="/Ingredients">성분 관리</a>
+        <a class="nav-item @Active("/Regulations")" asp-page="/Regulations">국가별 규제 기준</a>
+
+        <div class="nav-group">적합성 검증</div>
+        <a class="nav-item disabled" asp-page="/Pending" asp-route-m="처방 적합성 검증">처방 적합성 검증 <span class="soon">준비 중</span></a>
+
+        <div class="nav-group">승인 및 감사</div>
+        <a class="nav-item disabled" asp-page="/Pending" asp-route-m="RA 승인 · 이력">RA 승인 · 이력 <span class="soon">준비 중</span></a>
+
+        <div class="side-foot">
+            선진뷰티사이언스 AX팀<br />
+            <span>개발 버전 · 테스트 DB</span>
+        </div>
+    </aside>
+
+    <div class="main">
+        <header class="topbar">
+            <div class="crumb">RA 업무 시스템 / <b>@ViewData["Title"]</b></div>
+            <span class="env">TEST DB</span>
+        </header>
+
+        <main class="content">
+            @if (!string.IsNullOrEmpty(msg))
+            {
+                <div class="alert alert-success py-2">@msg</div>
+            }
+            @if (!string.IsNullOrEmpty(err))
+            {
+                <div class="alert alert-danger py-2">@err</div>
+            }
+            @RenderBody()
+        </main>
+    </div>
+</div>
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

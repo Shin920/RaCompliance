@@ -1,0 +1,137 @@
+@page
+@model RegulationsModel
+@{ ViewData["Title"] = "국가별 규제 기준"; }
+
+<div class="page-head">
+    <div>
+        <h1>국가별 규제 기준</h1>
+        <p>성분별 금지·함량 제한·조건부 허용 기준을 등록합니다. 한도는 <b>완제품 기준 함량(%)</b>입니다.</p>
+    </div>
+</div>
+
+<div class="card-box">
+    <h2>기준 등록</h2>
+    <form method="post" asp-page-handler="Add" asp-route-c="@Model.C" asp-route-q="@Model.Q">
+        <div class="row g-2">
+            <div class="col-md-2">
+                <label class="form-label">국가 *</label>
+                <select name="input.CountryId" class="form-select" required>
+                    <option value="">선택</option>
+                    @foreach (var c in Model.Countries)
+                    {
+                        <option value="@c.Id" selected="@(Model.C == c.Id)">@c.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">성분 *</label>
+                <select name="input.IngredientId" class="form-select" asp-items="Model.IngredientOptions" required>
+                    <option value="">선택</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">규제 유형 *</label>
+                <select name="input.Type" class="form-select" id="ruleType">
+                    <option value="Prohibited">금지</option>
+                    <option value="Restricted">함량 제한</option>
+                    <option value="Conditional">조건부 허용</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">완제품 한도(%)</label>
+                <input name="input.MaxPercent" id="maxPct" type="number" step="any" min="0" max="100" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">적용 범위</label>
+                <select name="input.Scope" class="form-select">
+                    <option value="All">전체</option>
+                    <option value="RinseOff">씻어내는 제품</option>
+                    <option value="LeaveOn">바르는 제품</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">조건 · 예외</label>
+                <input name="input.Condition" class="form-control" maxlength="500" placeholder="예: 의도적 첨가 시에만 적용" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">법적 근거</label>
+                <input name="input.LegalBasis" class="form-control" maxlength="300" placeholder="법령명·조항" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">출처 URL</label>
+                <input name="input.SourceUrl" class="form-control" maxlength="500" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">시행일</label>
+                <input name="input.EffectiveDate" type="date" class="form-control" />
+            </div>
+        </div>
+        <div class="mt-3 d-flex justify-content-between align-items-center">
+            <span class="small text-muted">성분이 목록에 없으면 <a asp-page="/Ingredients">성분 관리</a>에서 먼저 등록하세요.</span>
+            <button class="btn btn-main px-4">등록</button>
+        </div>
+    </form>
+</div>
+
+<div class="card-box">
+    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+        <div class="d-flex gap-1 flex-wrap">
+            <a class="btn btn-sm @(Model.C == null ? "btn-main" : "btn-outline-secondary")" asp-page="/Regulations" asp-route-q="@Model.Q">전체</a>
+            @foreach (var c in Model.Countries)
+            {
+                <a class="btn btn-sm @(Model.C == c.Id ? "btn-main" : "btn-outline-secondary")"
+                   asp-page="/Regulations" asp-route-c="@c.Id" asp-route-q="@Model.Q">@c.Name</a>
+            }
+        </div>
+        <form method="get" class="d-flex gap-2">
+            <input type="hidden" name="c" value="@Model.C" />
+            <input name="q" value="@Model.Q" class="form-control form-control-sm" placeholder="성분·CAS 검색" />
+            <button class="btn btn-sm btn-outline-secondary">검색</button>
+        </form>
+    </div>
+    <table class="table-clean">
+        <thead>
+            <tr><th>국가</th><th>성분</th><th>CAS</th><th>규제</th><th>완제품 한도</th><th>적용 범위</th><th>조건</th><th>법적 근거</th><th>시행일</th><th></th></tr>
+        </thead>
+        <tbody>
+        @if (Model.Items.Count == 0)
+        {
+            <tr><td colspan="10" class="empty">등록된 규제 기준이 없습니다.</td></tr>
+        }
+        @foreach (var r in Model.Items)
+        {
+            <tr>
+                <td><b>@r.Country?.Name</b></td>
+                <td>@r.Ingredient?.InciName</td>
+                <td class="small">@r.Ingredient?.CasNo</td>
+                <td><span class="@Labels.BadgeClass(r.Type)">@Labels.Of(r.Type)</span></td>
+                <td>@Labels.Pct(r.MaxPercent)</td>
+                <td>@Labels.Of(r.Scope)</td>
+                <td class="small">@r.Condition</td>
+                <td class="small">
+                    @if (!string.IsNullOrEmpty(r.SourceUrl)) { <a href="@r.SourceUrl" target="_blank" rel="noopener">@(r.LegalBasis ?? "링크")</a> }
+                    else { @r.LegalBasis }
+                </td>
+                <td class="small">@r.EffectiveDate?.ToString("yyyy-MM-dd")</td>
+                <td class="text-end">
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@r.Id" asp-route-c="@Model.C" asp-route-q="@Model.Q" class="d-inline"
+                          onsubmit="return confirm('이 기준을 비활성 처리할까요?');">
+                        <button class="btn btn-sm btn-link text-danger p-0">삭제</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+
+@section Scripts {
+<script>
+    // 금지 선택 시 한도 입력 비활성
+    (function () {
+        var t = document.getElementById('ruleType'), p = document.getElementById('maxPct');
+        function sync() { p.disabled = t.value === 'Prohibited'; if (p.disabled) p.value = ''; }
+        t.addEventListener('change', sync); sync();
+    })();
+</script>
+}

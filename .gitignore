@@ -1,0 +1,25 @@
+# 빌드 결과물
+bin/
+obj/
+publish/
+
+# 로그
+logs/
+*.log
+
+# 개인 IDE 설정
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# 비밀정보 (DB 비밀번호 등은 user-secrets 에 보관)
+secrets.json
+appsettings.Local.json
+appsettings.Production.json
+.env
+.env.*
+*.pfx
+*.key
+*.pem
